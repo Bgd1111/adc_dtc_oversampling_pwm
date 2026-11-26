@@ -1,2 +1,35 @@
-# adc_dtc_oversampling_pwm
-MSP430G2452: ADC10 + DTC oversampling with averaged PWM output on P1.2. Demonstrates DTC-based multi-sample acquisition, ISR averaging, and Timer_A PWM in one project.
+# ADC10 + DTC: Oversampling and PWM Output
+
+Проект для MSP430G2xx (MSP430G2452), демонстрирующий связку **ADC10 + DTC + Timer_A PWM**.
+
+## Что делает
+
+- Периодически оцифровывает аналоговый сигнал на `P1.1` через ADC10.
+- Использует **DTC** для автоматической записи нескольких отсчётов в массив `s[]`.
+- В прерывании ADC10 усредняет полученные значения.
+- Записывает среднее значение в `TA0CCR1`, формируя **ШИМ** на `P1.2`.
+- Функция `smart_delay()` временно сохраняет и восстанавливает настройки Timer_A, DCO и BCSCTL1.
+
+## Аппаратная часть
+
+| Пин   | Назначение                     |
+|-------|--------------------------------|
+| P1.1  | Аналоговый вход ADC10          |
+| P1.2  | Выход PWM (Timer_A CCR1)       |
+| P1.4  | Отладочный выход               |
+
+## Основные модули
+
+- `ADC10` — режим `CONSEQ_2`, источник тактирования `ADC10SSEL_0`, делитель `ADC10DIV_1`.
+- `DTC` — `ADC10DTC1 = SAMPLES`, `ADC10SA` указывает на массив.
+- `Timer_A` — режим `UP`, `TA0CCR0` задаёт период PWM, `TA0CCR1` — скважность.
+- `smart_delay()` — сохраняет/восстанавливает состояние периферии.
+
+## Сборка
+
+```bash
+msp430-elf-gcc -mmcu=msp430g2452 \
+  -I"C:\ti\msp430-gcc\include" \
+  -O2 -g main.c -o main.out
+
+msp430-elf-objcopy -O ihex main.out main.hex
